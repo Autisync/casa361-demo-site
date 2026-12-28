@@ -1622,3 +1622,9 @@ iframe[data-consent-src]:not([src]) { display: none; }
 
 /* The registered office is not open to the public: said plainly beside the address. */
 .contact-list .office-note { margin: 10px 0 0; padding: 10px 14px; border-left: 2px solid var(--gold); background: rgba(0,0,0,.035); font-size: 15px; line-height: 1.5; color: var(--ink, inherit); max-width: 46ch; }
+
+/* Telemóvel, página inicial: o logótipo da barra só aparece depois de o
+   grande 361° do topo sair do ecrã, para não haver dois logótipos ao mesmo
+   tempo. Entra com um pequeno deslize. O menu aberto mostra-o sempre. */
+#top .logo { transition: width .35s ease, opacity .45s ease, transform .5s cubic-bezier(.2,.8,.2,1), visibility 0s; }
+#top.logo-wait:not(.menu-open) .logo { opacity: 0; transform: translateY(-10px) scale(.9); visibility: hidden; pointer-events: none; transition: width .35s ease, opacity .3s ease, transform .3s ease, visibility 0s .3s; }

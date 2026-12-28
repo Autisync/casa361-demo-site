@@ -48,6 +48,22 @@
     // mesmo em cima dele fazia a barra mudar de estado a cada pixel.
     var onScroll = function () { var y = window.scrollY, on = top.classList.contains('scrolled'); if (!on && y > 48) top.classList.add('scrolled'); else if (on && y < 8) top.classList.remove('scrolled'); };
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+    // Telemóvel, página inicial: enquanto o grande 361° do topo está à vista,
+    // a barra fica sem logótipo; aparece quando o 361° passa por baixo da barra.
+    var ring = document.querySelector('.ring-361'), phone = window.matchMedia('(max-width: 920px)');
+    if (ring) {
+      var logoTick = false;
+      var logoCheck = function () {
+        logoTick = false;
+        var wait = phone.matches && ring.offsetParent !== null && ring.getBoundingClientRect().bottom > top.getBoundingClientRect().bottom;
+        top.classList.toggle('logo-wait', wait);
+      };
+      var logoLater = function () { if (!logoTick) { logoTick = true; requestAnimationFrame(logoCheck); } };
+      window.addEventListener('scroll', logoLater, { passive: true });
+      window.addEventListener('resize', logoLater);
+      logoCheck();
+    }
   }
   function favCount() { var n = C361.favs().length, el = document.getElementById('fav-n'); if (el) el.textContent = n ? String(n) : ''; }
   favCount(); document.addEventListener('c361:favs', favCount);
