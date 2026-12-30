@@ -51,14 +51,15 @@
     el.innerHTML =
       '<div class="rv-bar">' +
         '<a class="rv-score" href="' + GURL + '" target="_blank" rel="noopener"><span class="rv-faces" aria-hidden="true">' + faces.map(function (r) { return avatar(r, 'sm'); }).join('') + '</span>' +
-          '<span><b>5,0</b> <span class="rv-stars sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><small>36 avaliações no Google, todas de 5 estrelas</small></span></a>' +
+          '<span><b data-g-rating>5,0</b> <span class="rv-stars sm" data-g-stars aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><small><data data-g-count>36</data> avaliações no Google</small></span></a>' +
         (chips ? '<div class="rv-chips" role="group" aria-label="Filtrar testemunhos">' + ['Todas', 'Compra', 'Venda', 'Arrendamento'].map(function (t, i) {
           return '<button type="button" aria-pressed="' + (i ? 'false' : 'true') + '" data-f="' + t + '">' + t + ' <span>' + chipCount(t) + '</span></button>'; }).join('') + '</div>' : '') +
         '<div class="rv-nav"><button type="button" class="rv-prev" aria-label="Testemunho anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="rv-next" aria-label="Testemunho seguinte"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>' +
       '</div>' +
       '<div class="rv-track" tabindex="0" role="region" aria-label="Testemunhos de clientes" aria-roledescription="carrossel">' + list.map(card).join('') + '</div>' +
-      '<div class="rv-foot"><div class="rv-prog" aria-hidden="true"><span></span></div><a href="' + GURL + '" target="_blank" rel="noopener">Ler as 36 avaliações no Google <span aria-hidden="true">↗</span></a></div>';
+      '<div class="rv-foot"><div class="rv-prog" aria-hidden="true"><span></span></div><a href="' + GURL + '" target="_blank" rel="noopener">Ler as <data data-g-count>36</data> avaliações no Google <span aria-hidden="true">↗</span></a></div>';
 
+    if (window.C361_RATING) C361_RATING.apply(el);
     var track = el.querySelector('.rv-track'), prog = el.querySelector('.rv-prog span');
     var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, paused = false, timer = null, DUR = 5500;
     function cards() { return Array.prototype.filter.call(track.children, function (c) { return !c.hidden; }); }

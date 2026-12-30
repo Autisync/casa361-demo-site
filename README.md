@@ -61,6 +61,11 @@ Source: https://helpcenter.casafari.com/en/crm/integracao-website-e-plataformas-
 (on our mail server, see that repo), the homes come from CASAFARI CRM and every form goes into
 CASAFARI and to geral@casa361.com. Tested end to end against a fake CASAFARI.
 
+The rating and number of reviews on Google come from the same service (`GET /reviews`), through
+`src/rating.js`. The figures written in the pages are what shows until it answers, or if it cannot.
+The page descriptions of `empresa.html` ("5,0 no Google") and the testimonials in `src/reviews.js`
+are still written by hand.
+
 ## Put it online (Vercel)
 
 1. Create the GitHub repository `Autisync/casa361-demo-site` and push this folder.
