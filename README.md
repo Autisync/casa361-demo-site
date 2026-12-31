@@ -61,6 +61,13 @@ Source: https://helpcenter.casafari.com/en/crm/integracao-website-e-plataformas-
 (on our mail server, see that repo), the homes come from CASAFARI CRM and every form goes into
 CASAFARI and to geral@casa361.com. Tested end to end against a fake CASAFARI.
 
+The Google rating, the number of reviews and the testimonials come from the same service (`GET /reviews`), through
+`src/rating.js`. What is written in the pages and in `src/reviews.js` shows until it answers, or if it cannot.
+The testimonials are then every Google review with text, good or bad, newest first. Google does not say
+whether someone bought, sold or rented: `src/reviews.js` knows it for the reviews written there, and
+new ones show as "Cliente" until added. The single quotes on `empresa.html` and `vender.html` stay
+while that review still says those words on Google; otherwise the newest suitable 5-star one takes the place.
+
 ## Put it online (Vercel)
 
 1. Create the GitHub repository `Autisync/casa361-demo-site` and push this folder.

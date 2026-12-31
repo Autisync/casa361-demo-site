@@ -1,5 +1,8 @@
-/* Testemunhos: avaliações reais do Google (perfil "Casa 361 - Imobiliária Vila Franca de Xira"),
-   com o texto sem alterações e só o nome próprio e a inicial. Quem tem fotografia no perfil Google
+/* Testemunhos: avaliações reais do Google (perfil "Casa 361 - Imobiliária Vila Franca de Xira").
+   Vêm todas do Google pela casa361-api (rating.js), boas ou más, da mais recente para a mais antiga.
+   As escritas aqui em baixo aparecem enquanto não há resposta, ou se a API falhar, e dizem o tipo
+   (Compra, Venda, Arrendamento), que o Google não sabe: uma avaliação nova fica como "Cliente"
+   até a acrescentarmos aqui. Texto sem alterações e só o nome próprio e a inicial. Quem tem fotografia no perfil Google
    aparece com ela; os outros com as iniciais (é o que o próprio Google mostra).
    Uso: <div class="rv" data-reviews [data-first="Venda"] [data-chips]></div> */
 (function () {
@@ -16,7 +19,12 @@
     { n: 'Tomás G.', t: 'Compra', q: 'Recomendo! O Sr. Luís Poças fez tudo aquilo que podia para que a compra da nossa casa corresse da melhor forma. Se alguma vez precisar de comprar ou de vender algum imóvel, sei com quem tratar! Muito obrigado.' },
     { n: 'Ermelinda P.', t: 'Cliente', q: 'Demonstra um real conhecimento do mercado imobiliário, quer na comercialização, quer nas questões técnicas inerentes ao imóvel. Linguagem simples e assertiva, transmitindo confiança em todo o processo. Apresenta soluções, elevada literacia financeira. Faz acontecer💪 Recomendo.' }
   ];
-  window.C361_REVIEWS = R;
+  // As avaliações do Google no formato de cima, com o tipo das que já conhecemos (mesmo nome e mesmo início).
+  function key(n, q) { return (n + '|' + String(q).replace(/\s+/g, ' ').trim().slice(0, 25)).toLowerCase(); }
+  var KNOWN = {}; R.forEach(function (r) { KNOWN[key(r.n, r.q)] = r.t; });
+  function fromGoogle(list) {
+    return list.map(function (g) { return { n: String(g.name), t: KNOWN[key(g.name, g.text)] || 'Cliente', p: g.photo, q: String(g.text), s: Math.min(5, Math.max(1, Math.round(g.stars) || 5)) }; });
+  }
   var GURL = 'https://www.google.com/maps?cid=11429435623754313206';
   var ICON = {
     Compra: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z"/>',
@@ -29,14 +37,14 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function initials(n) { return n.replace(/\./g, '').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase(); }
   function avatar(r, cls) {
-    var ini = '<span class="rv-ini">' + initials(r.n) + '</span>';
+    var ini = '<span class="rv-ini">' + esc(initials(r.n)) + '</span>';
     return '<span class="rv-av ' + (cls || '') + ' t-' + (ICON[r.t] ? r.t.split(' ')[0].toLowerCase().normalize('NFD').replace(/[^a-z]/g, '') : 'cliente') + '">' + ini +
-      (r.p ? '<img src="' + r.p + '=w96-h96-p-rp-mo-br100" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+      (r.p ? '<img src="' + esc(r.p) + '=w96-h96-p-rp-mo-br100" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
   }
   function card(r, i) {
     return '<figure class="rv-card" data-t="' + esc(r.t) + '" style="--i:' + i + '">' +
       '<svg class="rv-q" viewBox="0 0 40 32" aria-hidden="true"><path d="M0 32V19.6C0 8.4 6.2 1.8 16.6 0l1.6 4.4C12.6 6 9.6 9.6 9.2 15H17v17zm22.4 0V19.6C22.4 8.4 28.6 1.8 39 0l1 4.4c-5.6 1.6-8.6 5.2-9 10.6H39.4v17z"/></svg>' +
-      '<div class="rv-top"><span class="rv-stars" aria-label="5 estrelas em 5">' + '<i></i><i></i><i></i><i></i><i></i></span>' +
+      '<div class="rv-top"><span class="rv-stars" role="img" aria-label="' + (r.s || 5) + ' estrelas em 5">' + [1, 2, 3, 4, 5].map(function (k) { return k <= (r.s || 5) ? '<i></i>' : '<i style="background:var(--line)"></i>'; }).join('') + '</span>' +
       '<span class="rv-tag"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[r.t] || ICON.Cliente) + '</svg>' + esc(r.t) + '</span></div>' +
       '<blockquote><p>' + esc(r.q) + '</p></blockquote><button class="rv-more" type="button" hidden>Ler tudo</button>' +
       '<figcaption>' + avatar(r) + '<span class="rv-who"><b>' + esc(r.n) + '</b><small>' + GLOGO + 'Avaliação no Google</small></span></figcaption></figure>';
@@ -45,20 +53,24 @@
 
   function mount(el) {
     var first = el.getAttribute('data-first'), chips = el.hasAttribute('data-chips');
-    var list = R.slice();
-    if (first) list.sort(function (a, b) { return (b.t === first) - (a.t === first); });
-    var faces = R.filter(function (r) { return r.p; }).concat(R.filter(function (r) { return !r.p; })).slice(0, 6);
+    function cardsHtml() {
+      var list = R.slice();
+      if (first) list.sort(function (a, b) { return (b.t === first) - (a.t === first); });
+      return list.map(card).join('');
+    }
+    function facesHtml() { return R.filter(function (r) { return r.p; }).concat(R.filter(function (r) { return !r.p; })).slice(0, 6).map(function (r) { return avatar(r, 'sm'); }).join(''); }
     el.innerHTML =
       '<div class="rv-bar">' +
-        '<a class="rv-score" href="' + GURL + '" target="_blank" rel="noopener"><span class="rv-faces" aria-hidden="true">' + faces.map(function (r) { return avatar(r, 'sm'); }).join('') + '</span>' +
-          '<span><b>5,0</b> <span class="rv-stars sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><small>36 avaliações no Google, todas de 5 estrelas</small></span></a>' +
+        '<a class="rv-score" href="' + GURL + '" target="_blank" rel="noopener"><span class="rv-faces" aria-hidden="true">' + facesHtml() + '</span>' +
+          '<span><b data-g-rating>5,0</b> <span class="rv-stars sm" data-g-stars aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><small><data data-g-count>36</data> avaliações no Google</small></span></a>' +
         (chips ? '<div class="rv-chips" role="group" aria-label="Filtrar testemunhos">' + ['Todas', 'Compra', 'Venda', 'Arrendamento'].map(function (t, i) {
           return '<button type="button" aria-pressed="' + (i ? 'false' : 'true') + '" data-f="' + t + '">' + t + ' <span>' + chipCount(t) + '</span></button>'; }).join('') + '</div>' : '') +
         '<div class="rv-nav"><button type="button" class="rv-prev" aria-label="Testemunho anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="rv-next" aria-label="Testemunho seguinte"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>' +
       '</div>' +
-      '<div class="rv-track" tabindex="0" role="region" aria-label="Testemunhos de clientes" aria-roledescription="carrossel">' + list.map(card).join('') + '</div>' +
-      '<div class="rv-foot"><div class="rv-prog" aria-hidden="true"><span></span></div><a href="' + GURL + '" target="_blank" rel="noopener">Ler as 36 avaliações no Google <span aria-hidden="true">↗</span></a></div>';
+      '<div class="rv-track" tabindex="0" role="region" aria-label="Testemunhos de clientes" aria-roledescription="carrossel">' + cardsHtml() + '</div>' +
+      '<div class="rv-foot"><div class="rv-prog" aria-hidden="true"><span></span></div><a href="' + GURL + '" target="_blank" rel="noopener">Ler as <data data-g-count>36</data> avaliações no Google <span aria-hidden="true">↗</span></a></div>';
 
+    if (window.C361_RATING) C361_RATING.apply(el);
     var track = el.querySelector('.rv-track'), prog = el.querySelector('.rv-prog span');
     var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, paused = false, timer = null, DUR = 5500;
     function cards() { return Array.prototype.filter.call(track.children, function (c) { return !c.hidden; }); }
@@ -86,18 +98,49 @@
     // "Ler tudo" só onde o texto foi cortado.
     function clamp() { Array.prototype.forEach.call(track.querySelectorAll('.rv-card'), function (c) { var p = c.querySelector('blockquote'), b = c.querySelector('.rv-more'); if (!c.classList.contains('open')) b.hidden = p.scrollHeight <= p.clientHeight + 2; }); }
     track.addEventListener('click', function (e) { var b = e.target.closest('.rv-more'); if (!b) return; var c = b.closest('.rv-card'); var o = c.classList.toggle('open'); b.textContent = o ? 'Mostrar menos' : 'Ler tudo'; });
-    if (chips) el.querySelector('.rv-chips').addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return; var f = b.getAttribute('data-f');
+    if (chips) el.querySelector('.rv-chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) filter(b); });
+    function filter(b) {
+      var f = b.getAttribute('data-f');
       el.querySelectorAll('.rv-chips button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
       Array.prototype.forEach.call(track.children, function (c, i) { var t = c.getAttribute('data-t'); c.hidden = !(f === 'Todas' || t.indexOf(f) === 0 || (f === 'Compra' && t === 'Várias compras')); });
       track.classList.remove('swap'); void track.offsetWidth; track.classList.add('swap');
       track.scrollTo({ left: 0 }); mark(); clamp(); restart();
+    }
+    // Chegaram as avaliações do Google: trocam as escritas aqui, mantendo o filtro escolhido.
+    el.addEventListener('c361:reviews', function () {
+      track.innerHTML = cardsHtml(); el.querySelector('.rv-faces').innerHTML = facesHtml();
+      el.querySelectorAll('.rv-chips button').forEach(function (b) { b.querySelector('span').textContent = chipCount(b.getAttribute('data-f')); });
+      var on = el.querySelector('.rv-chips [aria-pressed="true"]');
+      if (on) filter(on); else { track.scrollTo({ left: 0 }); mark(); clamp(); }
+      var box = el.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > innerHeight) clearTimeout(timer); // fora do ecrã não anda sozinho
     });
     // Só anda sozinho quando está à vista.
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { el.classList.add('live'); if (!paused) restart(); } else { clearTimeout(timer); } }); }, { threshold: .25 }).observe(el);
     else restart();
     mark(); setTimeout(clamp, 50); window.addEventListener('resize', function () { clamp(); mark(); });
   }
-  function init() { Array.prototype.forEach.call(document.querySelectorAll('[data-reviews]'), mount); }
+  // As citações soltas (data-g-quote="Autor") ficam enquanto a avaliação existir no Google com essas palavras;
+  // se foi apagada ou mudada, entra a mais recente de 5 estrelas com tamanho para o lugar.
+  function plain(s) { return String(s).replace(/["“”]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function quotes() {
+    var used = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-g-quote]'), function (box) {
+      var q = box.querySelector('blockquote'), who = box.getAttribute('data-g-quote'), start = plain(q.textContent).slice(0, 40);
+      if (R.some(function (r) { return r.n === who && plain(r.q).indexOf(start) >= 0; })) return;
+      var r = R.filter(function (r) { return r.s === 5 && r.q.length >= 60 && r.q.length <= 320 && !used[r.n]; })[0];
+      if (!r) { box.hidden = true; return; }
+      used[r.n] = 1; q.textContent = '"' + r.q + '"'; box.querySelector('[data-g-author]').textContent = r.n;
+    });
+  }
+  function init() {
+    var els = document.querySelectorAll('[data-reviews]');
+    Array.prototype.forEach.call(els, mount);
+    if (window.C361_RATING) C361_RATING.onReviews(function (list) {
+      R = fromGoogle(list);
+      quotes();
+      Array.prototype.forEach.call(els, function (el) { el.dispatchEvent(new Event('c361:reviews')); });
+    });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
