@@ -65,8 +65,8 @@ The Google rating, the number of reviews and the testimonials come from the same
 `src/rating.js`. What is written in the pages and in `src/reviews.js` shows until it answers, or if it cannot.
 The testimonials are then every Google review with text, good or bad, newest first. Google does not say
 whether someone bought, sold or rented: `src/reviews.js` knows it for the reviews written there, and
-new ones show as "Cliente" until added. Still by hand: the page descriptions of `empresa.html`
-("5,0 no Google") and the single quotes on `empresa.html` and `vender.html`.
+new ones show as "Cliente" until added. The single quotes on `empresa.html` and `vender.html` stay
+while that review still says those words on Google; otherwise the newest suitable 5-star one takes the place.
 
 ## Put it online (Vercel)
 

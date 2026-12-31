@@ -120,11 +120,25 @@
     else restart();
     mark(); setTimeout(clamp, 50); window.addEventListener('resize', function () { clamp(); mark(); });
   }
+  // As citações soltas (data-g-quote="Autor") ficam enquanto a avaliação existir no Google com essas palavras;
+  // se foi apagada ou mudada, entra a mais recente de 5 estrelas com tamanho para o lugar.
+  function plain(s) { return String(s).replace(/["“”]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function quotes() {
+    var used = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-g-quote]'), function (box) {
+      var q = box.querySelector('blockquote'), who = box.getAttribute('data-g-quote'), start = plain(q.textContent).slice(0, 40);
+      if (R.some(function (r) { return r.n === who && plain(r.q).indexOf(start) >= 0; })) return;
+      var r = R.filter(function (r) { return r.s === 5 && r.q.length >= 60 && r.q.length <= 320 && !used[r.n]; })[0];
+      if (!r) { box.hidden = true; return; }
+      used[r.n] = 1; q.textContent = '"' + r.q + '"'; box.querySelector('[data-g-author]').textContent = r.n;
+    });
+  }
   function init() {
     var els = document.querySelectorAll('[data-reviews]');
     Array.prototype.forEach.call(els, mount);
     if (window.C361_RATING) C361_RATING.onReviews(function (list) {
       R = fromGoogle(list);
+      quotes();
       Array.prototype.forEach.call(els, function (el) { el.dispatchEvent(new Event('c361:reviews')); });
     });
   }
